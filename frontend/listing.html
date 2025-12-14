@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Listing - Stonebnb</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <a href="index.html" class="brand">Stonebnb</a>
+        <nav id="main-nav"></nav>
+    </header>
+
+    <div class="container">
+        <div id="listing-content" class="hidden detail-container">
+            <div class="detail-image" id="listing-bg-image"></div>
+
+            <div class="detail-info">
+                <h1 id="title"></h1>
+                <p id="location" style="color: #717171; font-size: 16px; margin-bottom: 8px;"></p>
+                <p id="details" style="font-size: 16px;"></p>
+                <hr style="border: 0; border-top: 1px solid #ddd; margin: 24px 0;">
+                <p id="description" style="line-height: 1.6; font-size: 16px; color: #484848;"></p>
+            </div>
+
+            <div>
+                <div class="booking-widget">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px;">
+                        <span id="price" style="font-size: 22px; font-weight: 600;"></span>
+                        <span style="font-size: 16px;"> / night</span>
+                    </div>
+
+                    <div id="booking-error" class="error hidden"></div>
+                    <form id="booking-form">
+                        <label
+                            style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;">CHECK-IN</label>
+                        <input type="date" id="start_date" required>
+                        <label
+                            style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;">CHECK-OUT</label>
+                        <input type="date" id="end_date" required>
+                        <button type="submit" style="margin-top: 16px;">Reserve</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div id="loading">Loading...</div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get("id");
+        let listingPrice = 0;
+
+        if (!id) window.location.href = "index.html";
+
+        async function loadListing() {
+            try {
+                const listing = await apiCall(`/listings/${id}`);
+                if (listing.image_url) {
+                    document.getElementById("listing-bg-image").style.backgroundImage = `url('${listing.image_url}')`;
+                }
+                document.getElementById("title").innerText = listing.title;
+                document.getElementById("location").innerText = listing.location;
+                document.getElementById("details").innerText = `${listing.guests} guests`;
+                document.getElementById("description").innerText = listing.description;
+                document.getElementById("price").innerText = `$${listing.price}`;
+                listingPrice = listing.price;
+
+                document.getElementById("loading").classList.add("hidden");
+                document.getElementById("listing-content").classList.remove("hidden");
+            } catch (err) {
+                document.getElementById("loading").innerText = "Listing not found";
+            }
+        }
+
+        document.getElementById("booking-form").onsubmit = async (e) => {
+            e.preventDefault();
+            if (!isLoggedIn()) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            const start_date = document.getElementById("start_date").value;
+            const end_date = document.getElementById("end_date").value;
+            const errorDiv = document.getElementById("booking-error");
+
+            try {
+                await apiCall("/bookings", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        listing_id: parseInt(id),
+                        start_date: start_date,
+                        end_date: end_date
+                    })
+                });
+                alert("Booking confirmed!");
+                window.location.href = "bookings.html";
+            } catch (err) {
+                errorDiv.innerText = err.message;
+                errorDiv.classList.remove("hidden");
+            }
+        };
+
+        loadListing();
+    </script>
+</body>
+
+</html>

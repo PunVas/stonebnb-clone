@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stonebnb</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <a href="index.html" class="brand">Stonebnb</a>
+        <nav id="main-nav"></nav>
+    </header>
+
+    <div class="container">
+        <!-- Search Filters -->
+        <div class="filters">
+            <input type="text" id="location" placeholder="Search destinations, titles...">
+            <input type="number" id="min_price" placeholder="Min Price" min="0">
+            <input type="number" id="max_price" placeholder="Max Price" min="0">
+            <input type="number" id="guests" placeholder="Guests" min="1">
+            <button onclick="searchListings()">Search</button>
+        </div>
+
+        <div id="listings-container" class="listings-grid">
+            <!-- Listings will be injected here -->
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        async function loadListings(params = {}) {
+            const container = document.getElementById("listings-container");
+            container.innerHTML = "<p>Loading...</p>";
+
+            const query = new URLSearchParams(params).toString();
+            try {
+                const listings = await apiCall(`/listings?${query}`);
+                container.innerHTML = "";
+
+                if (listings.length === 0) {
+                    container.innerHTML = "<p>No listings found.</p>";
+                    return;
+                }
+
+                listings.forEach(listing => {
+                    const card = document.createElement("div");
+                    card.className = "listing-card";
+                    card.onclick = () => window.location.href = `listing.html?id=${listing.id}`;
+                    const imgUrl = listing.image_url || "";
+
+                    // Highlights logic
+                    const guestText = `${listing.guests} guest${listing.guests > 1 ? 's' : ''}`;
+                    const descSnippet = listing.description.length > 50 ? listing.description.substring(0, 50) + "..." : listing.description;
+
+                    card.innerHTML = `
+                        <div class="listing-image" style="background-image: url('${imgUrl}')">
+                            <span style="position: absolute; top: 12px; left: 12px; background: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 700;">
+                                ${guestText}
+                            </span>
+                        </div> 
+                        <div class="listing-details">
+                            <div class="listing-title" style="display: flex; justify-content: space-between;">
+                                <span>${listing.title}</span>
+                                <span style="font-weight: 400; font-size: 14px;">★ New</span>
+                            </div>
+                            <div class="listing-info" style="margin-bottom: 2px;">${listing.location}</div>
+                            <div class="listing-info" style="font-size: 13px; color: #717171;">${descSnippet}</div>
+                            <div class="listing-price" style="margin-top: 6px;"><strong>$${listing.price}</strong> night</div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                container.innerHTML = `<p class="error">${err.message}</p>`;
+            }
+        }
+
+        function searchListings() {
+            const params = {};
+            const location = document.getElementById("location").value;
+            const min_price_el = document.getElementById("min_price");
+            const max_price_el = document.getElementById("max_price");
+            const guests_el = document.getElementById("guests");
+
+            const min_price = min_price_el.value;
+            const max_price = max_price_el.value;
+            const guests = guests_el.value;
+
+            // Client-side Validation
+            if (min_price && parseInt(min_price) < 0) {
+                alert("Minimum price cannot be negative.");
+                return;
+            }
+            if (max_price && parseInt(max_price) < 0) {
+                alert("Maximum price cannot be negative.");
+                return;
+            }
+            if (min_price && max_price && parseInt(min_price) > parseInt(max_price)) {
+                alert("Top price cannot be lower than starting price.");
+                return;
+            }
+            if (guests && parseInt(guests) < 1) {
+                alert("Guests must be at least 1.");
+                return;
+            }
+
+            if (location) params.location = location;
+            if (min_price) params.min_price = min_price;
+            if (max_price) params.max_price = max_price;
+            if (guests) params.guests = guests;
+
+            loadListings(params);
+        }
+
+        loadListings();
+    </script>
+</body>
+
+</html>

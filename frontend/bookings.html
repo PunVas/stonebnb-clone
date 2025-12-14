@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>My Bookings - Stonebnb</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <a href="index.html" class="brand">Stonebnb</a>
+        <nav id="main-nav"></nav>
+    </header>
+
+    <div class="container">
+        <h1>My Bookings</h1>
+        <div id="bookings-list">
+            <!-- Bookings List -->
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (!isLoggedIn()) window.location.href = "login.html";
+
+        async function loadBookings() {
+            const container = document.getElementById("bookings-list");
+            container.innerHTML = "Loading...";
+
+            try {
+                const bookings = await apiCall("/bookings/me");
+                container.innerHTML = "";
+
+                if (bookings.length === 0) {
+                    container.innerHTML = "<p>No bookings found.</p>";
+                    return;
+                }
+
+                // Ideally we would fetch listing details for each booking, 
+                // but for now let's just show dates and IDs as our API returns minimal info?
+                // The booking model has a `listing` relationship in backend, but schema might not return it unless defined.
+                // Let's check schemas/booking.py. Reference: `class Booking(BookingBase): id: int ...`.
+                // It does NOT include listing details by default in the schema (Pydantic models need to nest it).
+                // I will update the schema to include basic listing info or fetch it separately. 
+                // For simplicity/performance I should update the schema.
+                // But for now, let's just display ID and Dates.
+
+                bookings.forEach(booking => {
+                    const div = document.createElement("div");
+                    div.style.background = "white";
+                    div.style.padding = "16px";
+                    div.style.marginBottom = "16px";
+                    div.style.borderRadius = "8px";
+                    div.style.border = "1px solid #ddd";
+
+                    div.innerHTML = `
+                        <h3>Booking #${booking.id}</h3>
+                        <p>Dates: ${booking.start_date} to ${booking.end_date}</p>
+                        <p>Listing ID: ${booking.listing_id}</p>
+                    `;
+                    container.appendChild(div);
+                });
+            } catch (err) {
+                container.innerHTML = `<p class="error">${err.message}</p>`;
+            }
+        }
+
+        loadBookings();
+    </script>
+</body>
+
+</html>

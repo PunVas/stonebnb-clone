@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: airbnb-clone
+    env: docker
+    plan: free
+    buildCommand: docker build -t airbnb-clone .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////app/data/sql_app.db
+      - key: PORT
+        value: 8000
+    disk:
+      name: sqlite-data
+      mountPath: /app/data
+      sizeGB: 1

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Stonebnb</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <a href="index.html" class="brand">Stonebnb</a>
+        <nav id="main-nav"></nav>
+    </header>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 id="form-title">Login</h2>
+            <div id="error-msg" class="error hidden"></div>
+
+            <form id="auth-form">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit">Submit</button>
+            </form>
+
+            <p style="margin-top: 16px; text-align: center;">
+                <a href="#" id="toggle-auth">Need an account? Sign up</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let isLogin = true;
+
+        document.getElementById("toggle-auth").onclick = (e) => {
+            e.preventDefault();
+            isLogin = !isLogin;
+            document.getElementById("form-title").innerText = isLogin ? "Login" : "Sign Up";
+            document.getElementById("toggle-auth").innerText = isLogin ? "Need an account? Sign up" : "Have an account? Login";
+        };
+
+        document.getElementById("auth-form").onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const errorDiv = document.getElementById("error-msg");
+
+            try {
+                let data;
+                if (isLogin) {
+                    const formData = new FormData();
+                    formData.append("username", email);
+                    formData.append("password", password);
+
+                    data = await apiCall("/auth/login", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    setToken(data.access_token);
+                    window.location.href = "index.html";
+                } else {
+                    await apiCall("/auth/signup", {
+                        method: "POST",
+                        body: JSON.stringify({ email, password })
+                    });
+                    // specific for signup flow: automatically login or ask to login?
+                    // Let's ask to login.
+                    alert("Signup successful! Please login.");
+                    isLogin = true;
+                    document.getElementById("form-title").innerText = "Login";
+                }
+            } catch (err) {
+                errorDiv.innerText = err.message;
+                errorDiv.classList.remove("hidden");
+            }
+        };
+    </script>
+</body>
+
+</html>

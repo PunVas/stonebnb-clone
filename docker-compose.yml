@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app
+      - ./frontend:/app/frontend
+      - ./sql_app.db:/app/sql_app.db
+    environment:
+      - DATABASE_URL=sqlite:///./sql_app.db
